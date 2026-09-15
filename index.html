@@ -264,6 +264,39 @@
             gap: 12px;
         }
 
+        /* Стили для режима наблюдателя */
+        .observer-badge {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 6px 14px;
+            border-radius: 30px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .observer-message {
+            background: #fff8e1;
+            border: 1px solid #f6b83d;
+            border-radius: 16px;
+            padding: 12px 16px;
+            text-align: center;
+            color: #8a6d1f;
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+        }
+
+        .readonly-status {
+            background: #f8faff;
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+            border: 2px dashed #dae2ec;
+            color: #7a8a9e;
+            font-size: 0.9rem;
+        }
+
         @media (max-width: 480px) {
             .app-container { border-radius: 24px; }
             .header h1 { font-size: 1.4rem; }
@@ -301,12 +334,15 @@
                     <div class="form-group">
                         <label>Введите ваше имя</label>
                         <input type="text" id="userNameInput" placeholder="Например: Иван" maxlength="30">
+                        <div style="font-size:0.7rem; color:#7a8a9e; margin-top:6px;">
+                            💡 Для режима наблюдателя введите: <strong>слежка статуса</strong>
+                        </div>
                     </div>
                     <button onclick="login()" class="btn btn-primary">🚪 Войти</button>
                 </div>
             </div>
 
-            <!-- Основной интерфейс -->
+            <!-- Основной интерфейс (обычный пользователь) -->
             <div id="mainSection" style="display:none;">
                 <div class="toilet-status" id="toiletStatusMain">
                     <div class="status-icon" id="statusIconMain">🚽</div>
@@ -325,6 +361,32 @@
                 <div class="buttons-group">
                     <button onclick="setBusy()" class="btn btn-busy" id="busyBtn">🔴 ЗАНЯТ</button>
                     <button onclick="setFree()" class="btn btn-free" id="freeBtn">🟢 СВОБОДЕН</button>
+                </div>
+            </div>
+
+            <!-- Интерфейс наблюдателя (только просмотр) -->
+            <div id="observerSection" style="display:none;">
+                <div class="toilet-status" id="toiletStatusObserver">
+                    <div class="status-icon" id="statusIconObserver">🚽</div>
+                    <div class="status-text" id="statusTextObserver">Загрузка...</div>
+                    <div class="status-sub" id="statusSubObserver">Проверка статуса...</div>
+                </div>
+
+                <div class="user-info">
+                    <div>
+                        <span class="observer-badge">👁 Режим наблюдателя</span>
+                        <div style="font-size:0.75rem; color:#7a8a9e; margin-top:4px;" id="statusInfoObserver">Туалет: проверка...</div>
+                    </div>
+                    <button onclick="logout()" class="btn" style="width:auto; padding:6px 16px; font-size:0.8rem; background:#eef2f8; color:#1a1a2e;">Выйти</button>
+                </div>
+
+                <div class="observer-message">
+                    👁 Вы в режиме наблюдателя. Доступен только просмотр статуса туалета.
+                </div>
+
+                <div class="readonly-status">
+                    🔒 Управление статусом недоступно
+                    <br><span style="font-size:0.75rem;">Только обычные пользователи могут занимать/освобождать туалет</span>
                 </div>
             </div>
         </div>
@@ -351,7 +413,9 @@
 
         // ===== ПЕРЕМЕННЫЕ =====
         let currentUser = null;
+        let isObserver = false;
         let statusRef = null;
+        const OBSERVER_NAME = 'слежка статуса';
 
         // ===== СЛУШАТЕЛЬ СТАТУСА =====
         function listenToStatus() {
@@ -383,26 +447,39 @@
                 }
             };
             
+            // Страница входа
             const statusDivLogin = document.getElementById('toiletStatusLogin');
             const statusIconLogin = document.getElementById('statusIconLogin');
             const statusTextLogin = document.getElementById('statusTextLogin');
             const statusSubLogin = document.getElementById('statusSubLogin');
             
+            // Главная страница
             const statusDivMain = document.getElementById('toiletStatusMain');
             const statusIconMain = document.getElementById('statusIconMain');
             const statusTextMain = document.getElementById('statusTextMain');
             const statusSubMain = document.getElementById('statusSubMain');
             
+            // Страница наблюдателя
+            const statusDivObserver = document.getElementById('toiletStatusObserver');
+            const statusIconObserver = document.getElementById('statusIconObserver');
+            const statusTextObserver = document.getElementById('statusTextObserver');
+            const statusSubObserver = document.getElementById('statusSubObserver');
+            
             if (statusDivLogin) updateStatus(statusDivLogin, statusIconLogin, statusTextLogin, statusSubLogin);
             if (statusDivMain) updateStatus(statusDivMain, statusIconMain, statusTextMain, statusSubMain);
+            if (statusDivObserver) updateStatus(statusDivObserver, statusIconObserver, statusTextObserver, statusSubObserver);
             
             // Обновляем информацию в user-info
             const statusInfo = document.getElementById('statusInfo');
+            const statusInfoObserver = document.getElementById('statusInfoObserver');
             if (statusInfo) {
                 statusInfo.textContent = isBusy ? `🔴 Туалет занят (${userName})` : '🟢 Туалет свободен';
             }
+            if (statusInfoObserver) {
+                statusInfoObserver.textContent = isBusy ? `🔴 Туалет занят (${userName})` : '🟢 Туалет свободен';
+            }
             
-            // Блокируем кнопки в зависимости от статуса
+            // Блокируем кнопки в зависимости от статуса (только для обычных пользователей)
             const busyBtn = document.getElementById('busyBtn');
             const freeBtn = document.getElementById('freeBtn');
             if (busyBtn) busyBtn.disabled = isBusy;
@@ -420,23 +497,40 @@
                 return;
             }
             
+            // Проверяем, является ли пользователь наблюдателем
+            isObserver = name.toLowerCase() === OBSERVER_NAME;
             currentUser = name;
             localStorage.setItem('toilet_user', name);
+            localStorage.setItem('toilet_observer', isObserver ? '1' : '0');
             
             document.getElementById('loginSection').style.display = 'none';
-            document.getElementById('mainSection').style.display = 'block';
-            updateUI();
-            showToast(`👋 Добро пожаловать, ${name}!`);
+            
+            if (isObserver) {
+                // Режим наблюдателя
+                document.getElementById('observerSection').style.display = 'block';
+                document.getElementById('mainSection').style.display = 'none';
+                showToast('👁 Вы вошли в режиме наблюдателя');
+            } else {
+                // Обычный пользователь
+                document.getElementById('mainSection').style.display = 'block';
+                document.getElementById('observerSection').style.display = 'none';
+                document.getElementById('displayName').textContent = `👤 ${currentUser}`;
+                showToast(`👋 Добро пожаловать, ${name}!`);
+            }
             
             listenToStatus();
         }
 
         function logout() {
             currentUser = null;
+            isObserver = false;
             localStorage.removeItem('toilet_user');
+            localStorage.removeItem('toilet_observer');
             if (statusRef) statusRef.off();
+            
             document.getElementById('loginSection').style.display = 'block';
             document.getElementById('mainSection').style.display = 'none';
+            document.getElementById('observerSection').style.display = 'none';
             document.getElementById('userNameInput').value = '';
             
             // Возобновляем слушатель для страницы входа
@@ -444,16 +538,15 @@
             showToast('👋 Вы вышли');
         }
 
-        // ===== ОБНОВЛЕНИЕ ИНТЕРФЕЙСА =====
-        function updateUI() {
-            if (!currentUser) return;
-            document.getElementById('displayName').textContent = `👤 ${currentUser}`;
-        }
-
         // ===== УСТАНОВКА СТАТУСА =====
         async function setBusy() {
             if (!currentUser) {
                 showToast('❌ Сначала войдите!', true);
+                return;
+            }
+            
+            if (isObserver) {
+                showToast('❌ Наблюдатель не может менять статус!', true);
                 return;
             }
             
@@ -482,6 +575,11 @@
         async function setFree() {
             if (!currentUser) {
                 showToast('❌ Сначала войдите!', true);
+                return;
+            }
+            
+            if (isObserver) {
+                showToast('❌ Наблюдатель не может менять статус!', true);
                 return;
             }
             
@@ -530,11 +628,22 @@
         listenToStatus();
         
         const savedUser = localStorage.getItem('toilet_user');
+        const savedObserver = localStorage.getItem('toilet_observer');
+        
         if (savedUser) {
             currentUser = savedUser;
+            isObserver = savedObserver === '1';
+            
             document.getElementById('loginSection').style.display = 'none';
-            document.getElementById('mainSection').style.display = 'block';
-            updateUI();
+            
+            if (isObserver) {
+                document.getElementById('observerSection').style.display = 'block';
+                document.getElementById('mainSection').style.display = 'none';
+            } else {
+                document.getElementById('mainSection').style.display = 'block';
+                document.getElementById('observerSection').style.display = 'none';
+                document.getElementById('displayName').textContent = `👤 ${currentUser}`;
+            }
         }
     </script>
 </body>
