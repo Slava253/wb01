@@ -1,238 +1,541 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ПВЗ — Система пунктов выдачи</title>
-<link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <meta name="theme-color" content="#1a1a2e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>🚻 Туалет | Статус</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, 'Segoe UI', 'Roboto', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .app-container {
+            max-width: 500px;
+            width: 100%;
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            color: white;
+            padding: 20px 24px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 0.8rem;
+            opacity: 0.7;
+            margin-top: 4px;
+        }
+
+        .main-content {
+            padding: 24px;
+        }
+
+        .card {
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid #eef2f8;
+        }
+
+        .card-title {
+            font-size: 1.2rem;
+            font-weight: 650;
+            color: #1a1a2e;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            font-weight: 600;
+            color: #1e2f41;
+            display: block;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1.5px solid #dae2ec;
+            border-radius: 16px;
+            font-size: 1rem;
+            transition: 0.2s;
+            background: #fbfdff;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #1a1a2e;
+            box-shadow: 0 0 0 4px rgba(26,26,46,0.08);
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: #1a1a2e;
+            color: white;
+            border: none;
+            border-radius: 60px;
+            font-weight: 600;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background: #0e0e1e;
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #5a6fd6 0%, #6a3f8e 100%);
+        }
+
+        .btn-busy {
+            background: linear-gradient(135deg, #b33a34 0%, #8f2d28 100%);
+            font-size: 1.2rem;
+            padding: 20px;
+        }
+
+        .btn-busy:hover {
+            background: linear-gradient(135deg, #9e332e 0%, #7a2622 100%);
+        }
+
+        .btn-free {
+            background: linear-gradient(135deg, #1d6f2c 0%, #155a22 100%);
+            font-size: 1.2rem;
+            padding: 20px;
+        }
+
+        .btn-free:hover {
+            background: linear-gradient(135deg, #1a6128 0%, #124f1e 100%);
+        }
+
+        .success-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            background: #1d6f2c;
+            color: white;
+            padding: 14px 20px;
+            border-radius: 40px;
+            z-index: 9999;
+            animation: slideFade 3s ease forwards;
+            text-align: center;
+            font-weight: 500;
+            max-width: 500px;
+            margin: 0 auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .error-toast {
+            background: #b33a34;
+        }
+
+        @keyframes slideFade {
+            0% { opacity: 0; transform: translateY(30px); }
+            12% { opacity: 1; transform: translateY(0); }
+            85% { opacity: 1; transform: translateY(0); }
+            100% { opacity: 0; transform: translateY(30px); visibility: hidden; }
+        }
+
+        .user-info {
+            background: #f8faff;
+            border-radius: 16px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            border: 1px solid #eef2f8;
+        }
+
+        .user-name {
+            font-weight: 600;
+            font-size: 1.1rem;
+            color: #1a1a2e;
+        }
+
+        .toilet-status {
+            background: #f8faff;
+            border-radius: 24px;
+            padding: 30px 20px;
+            text-align: center;
+            border: 2px solid #eef2f8;
+            margin-bottom: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .toilet-status .status-icon {
+            font-size: 4rem;
+            margin-bottom: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .toilet-status .status-text {
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 6px;
+            transition: all 0.3s ease;
+        }
+
+        .toilet-status .status-sub {
+            font-size: 0.85rem;
+            color: #7a8a9e;
+        }
+
+        .status-free {
+            border-color: #1d6f2c;
+            background: #f0f9f0;
+        }
+
+        .status-free .status-text {
+            color: #1d6f2c;
+        }
+
+        .status-busy {
+            border-color: #b33a34;
+            background: #fdf2f2;
+        }
+
+        .status-busy .status-text {
+            color: #b33a34;
+        }
+
+        .welcome-section {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+
+        .welcome-section h2 {
+            font-size: 1.3rem;
+            margin-bottom: 8px;
+        }
+
+        .welcome-section p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .buttons-group {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        @media (max-width: 480px) {
+            .app-container { border-radius: 24px; }
+            .header h1 { font-size: 1.4rem; }
+            .main-content { padding: 16px; }
+            .card { padding: 16px; }
+            .toilet-status .status-text { font-size: 1.6rem; }
+            .toilet-status .status-icon { font-size: 3rem; }
+            .btn-busy, .btn-free { font-size: 1rem; padding: 16px; }
+        }
+    </style>
 </head>
 <body>
-<div class="app">
-
-  <!-- ============================================================
-       ЭКРАН ЗАГРУЗКИ
-       ============================================================ -->
-  <div class="screen active" id="screen-loading">
-    <div class="loading-box">
-      <div class="spinner"></div>
-      <p>Загрузка...</p>
-    </div>
-  </div>
-
-  <!-- ============================================================
-       ЭКРАН ВХОДА
-       ============================================================ -->
-  <div class="screen" id="screen-login">
-    <div class="login-container">
-      <div class="logo">
-        <div class="logo-icon">ПВЗ</div>
-        <h1>Система пунктов выдачи</h1>
-      </div>
-
-      <div class="role-tabs">
-        <button class="role-tab active" data-role="client">Клиент</button>
-        <button class="role-tab" data-role="admin">Админ</button>
-        <button class="role-tab" data-role="pvz">ПВЗ</button>
-      </div>
-
-      <!-- Форма клиента -->
-      <form class="login-form active" id="form-client" data-role="client">
-        <h2>Вход клиента</h2>
-        <p class="hint">Введите номер телефона. Код подтверждения не нужен.</p>
-        <input type="tel" id="client-phone" placeholder="+7 (900) 000-00-00" autocomplete="tel">
-        <button type="submit" class="btn-primary">Войти</button>
-      </form>
-
-      <!-- Форма админа -->
-      <form class="login-form" id="form-admin" data-role="admin">
-        <h2>Вход администратора</h2>
-        <p class="hint">Демо: логин <b>admin</b>, пароль <b>admin</b>.</p>
-        <input type="text" id="admin-login" placeholder="Логин" autocomplete="username">
-        <input type="password" id="admin-pass" placeholder="Пароль" autocomplete="current-password">
-        <button type="submit" class="btn-primary">Войти</button>
-      </form>
-
-      <!-- Форма ПВЗ -->
-      <form class="login-form" id="form-pvz" data-role="pvz">
-        <h2>Вход сотрудника ПВЗ</h2>
-        <p class="hint">Выберите пункт и введите ваш код.</p>
-        <select id="pvz-point"></select>
-        <input type="text" id="pvz-code" placeholder="Код сотрудника" autocomplete="off">
-        <button type="submit" class="btn-primary">Войти</button>
-      </form>
-
-      <div class="error" id="error-msg"></div>
-    </div>
-  </div>
-
-  <!-- ============================================================
-       КАБИНЕТ КЛИЕНТА
-       ============================================================ -->
-  <div class="screen" id="screen-client">
-    <header class="topbar">
-      <div class="brand">ПВЗ · Клиент</div>
-      <div class="user-info">
-        <span id="client-phone-display"></span>
-        <button class="btn-logout" onclick="logout()">Выйти</button>
-      </div>
-    </header>
-    <main class="content">
-      <div class="client-grid">
-
-        <section>
-          <h2>Оформить заказ</h2>
-          <div class="card">
-            <label for="order-title">Название товара</label>
-            <input type="text" id="order-title"
-                   placeholder="Например: Кроссовки Nike, 42"
-                   maxlength="80" autocomplete="off">
-
-            <label for="order-pvz">Пункт выдачи</label>
-            <select id="order-pvz"></select>
-
-            <button class="btn-primary" onclick="createOrder()">Создать заказ</button>
-            <div class="result" id="order-result"></div>
-          </div>
-        </section>
-
-        <section>
-          <h2>Мои заказы</h2>
-          <div class="orders" id="client-orders"></div>
-        </section>
-
-      </div>
-    </main>
-  </div>
-
-  <!-- ============================================================
-       КАБИНЕТ АДМИНА
-       ============================================================ -->
-  <div class="screen" id="screen-admin">
-    <header class="topbar">
-      <div class="brand">ПВЗ · Администратор</div>
-      <button class="btn-logout" onclick="logout()">Выйти</button>
-    </header>
-    <main class="content">
-      <h2>Панель управления</h2>
-      <div class="stats" id="admin-stats"></div>
-
-      <div class="admin-grid">
-
-        <!-- ПВЗ -->
-        <section>
-          <h3>Пункты выдачи</h3>
-          <div class="card">
-            <input type="text" id="pvz-new-name"
-                   placeholder="Название (ПВЗ №001)"
-                   maxlength="40" autocomplete="off">
-            <input type="text" id="pvz-new-addr"
-                   placeholder="Адрес"
-                   maxlength="80" autocomplete="off">
-            <button class="btn-primary" onclick="adminAddPvz()">➕ Добавить ПВЗ</button>
-            <div class="result" id="pvz-admin-result"></div>
-          </div>
-          <div class="pvz-list" id="admin-pvz-list"></div>
-        </section>
-
-        <!-- Сотрудники -->
-        <section>
-          <h3>Сотрудники</h3>
-          <div class="card">
-            <input type="text" id="emp-new-name"
-                   placeholder="Имя сотрудника"
-                   maxlength="40" autocomplete="off">
-            <select id="emp-new-pvz"></select>
-            <input type="text" id="emp-new-code"
-                   placeholder="Код (придумайте)"
-                   maxlength="20" autocomplete="off">
-            <button class="btn-primary" onclick="adminAddEmployee()">➕ Добавить сотрудника</button>
-            <div class="result" id="emp-admin-result"></div>
-          </div>
-          <div class="pvz-list" id="admin-employees-list"></div>
-        </section>
-
-      </div>
-    </main>
-  </div>
-
-  <!-- ============================================================
-       КАБИНЕТ ПВЗ
-       ============================================================ -->
-  <div class="screen" id="screen-pvz">
-    <header class="topbar">
-      <div class="brand">ПВЗ · <span id="pvz-name"></span></div>
-      <div class="user-info">
-        <span id="pvz-emp-display"></span>
-        <button class="btn-logout" onclick="logout()">Выйти</button>
-      </div>
-    </header>
-
-    <main class="content">
-
-      <div class="mode-switch">
-        <button class="mode-btn active" id="btn-mode-receive" onclick="setPvzMode('receive')">
-          📦 Приёмка
-        </button>
-        <button class="mode-btn" id="btn-mode-issue" onclick="setPvzMode('issue')">
-          🎁 Выдача
-        </button>
-      </div>
-
-      <!-- ПАНЕЛЬ ПРИЁМКИ -->
-      <section class="mode-panel active" id="panel-receive">
-        <h2>Приёмка посылок</h2>
-
-        <div class="scan-card">
-          <label>Отсканируйте QR реальным сканером (или введите вручную)</label>
-          <input type="text" id="receive-qr" class="scan-input"
-                 inputmode="numeric" maxlength="5"
-                 placeholder="00000" autocomplete="off">
-          <div class="scan-actions">
-            <button class="btn-primary" onclick="receiveSubmit()">Принять на склад</button>
-            <button class="btn-secondary" onclick="simulateReceiveScan()">📷 Симулировать</button>
-          </div>
+    <div class="app-container" id="app">
+        <div class="header">
+            <h1>🚻 Туалет</h1>
+            <p>Статус и управление</p>
         </div>
 
-        <div class="result" id="receive-result"></div>
+        <div class="main-content">
+            <!-- Вход -->
+            <div id="loginSection">
+                <div class="welcome-section">
+                    <h2>👋 Добро пожаловать!</h2>
+                    <p>Введите ваше имя и посмотрите статус туалета</p>
+                </div>
 
-        <h3>Ожидают приёмки</h3>
-        <div class="orders" id="receive-waiting"></div>
+                <div class="toilet-status" id="toiletStatusLogin">
+                    <div class="status-icon" id="statusIconLogin">🚽</div>
+                    <div class="status-text" id="statusTextLogin">Загрузка...</div>
+                    <div class="status-sub" id="statusSubLogin">Проверка статуса...</div>
+                </div>
 
-        <h3>Принятые на пункте</h3>
-        <div class="orders" id="receive-log"></div>
-      </section>
+                <div class="card">
+                    <div class="card-title">👤 Вход</div>
+                    <div class="form-group">
+                        <label>Введите ваше имя</label>
+                        <input type="text" id="userNameInput" placeholder="Например: Иван" maxlength="30">
+                    </div>
+                    <button onclick="login()" class="btn btn-primary">🚪 Войти</button>
+                </div>
+            </div>
 
-      <!-- ПАНЕЛЬ ВЫДАЧИ -->
-      <section class="mode-panel" id="panel-issue">
-        <h2>Выдача посылок</h2>
+            <!-- Основной интерфейс -->
+            <div id="mainSection" style="display:none;">
+                <div class="toilet-status" id="toiletStatusMain">
+                    <div class="status-icon" id="statusIconMain">🚽</div>
+                    <div class="status-text" id="statusTextMain">Загрузка...</div>
+                    <div class="status-sub" id="statusSubMain">Проверка статуса...</div>
+                </div>
 
-        <div class="scan-card">
-          <label>Отсканируйте QR клиента (или введите вручную)</label>
-          <input type="text" id="issue-qr" class="scan-input"
-                 inputmode="numeric" maxlength="5"
-                 placeholder="00000" autocomplete="off">
-          <div class="scan-actions">
-            <button class="btn-primary" onclick="issueSubmit()">Выдать клиенту</button>
-            <button class="btn-secondary" onclick="simulateIssueScan()">📷 Симулировать</button>
-          </div>
+                <div class="user-info">
+                    <div>
+                        <div class="user-name" id="displayName">👤 Имя</div>
+                        <div style="font-size:0.75rem; color:#7a8a9e;" id="statusInfo">Туалет: проверка...</div>
+                    </div>
+                    <button onclick="logout()" class="btn" style="width:auto; padding:6px 16px; font-size:0.8rem; background:#eef2f8; color:#1a1a2e;">Выйти</button>
+                </div>
+
+                <div class="buttons-group">
+                    <button onclick="setBusy()" class="btn btn-busy" id="busyBtn">🔴 ЗАНЯТ</button>
+                    <button onclick="setFree()" class="btn btn-free" id="freeBtn">🟢 СВОБОДЕН</button>
+                </div>
+            </div>
         </div>
+    </div>
 
-        <div class="result" id="issue-result"></div>
+    <div id="toast" class="success-toast" style="display:none;"></div>
 
-        <h3>Готовы к выдаче</h3>
-        <div class="orders" id="issue-list"></div>
-      </section>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script>
+        // ===== FIREBASE КОНФИГ =====
+        const firebaseConfig = {
+            apiKey: "AIzaSyBlZ5ZtyTXgtXxSJAx1jOxwhTrzlHRJmo",
+            authDomain: "bk-cashier.firebaseapp.com",
+            databaseURL: "https://bk-cashier-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "bk-cashier",
+            storageBucket: "bk-cashier.firebasestorage.app",
+            messagingSenderId: "385000840969",
+            appId: "1:385000840969:web:1ec8d09176b6551dc0fdd8"
+        };
 
-    </main>
-  </div>
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
 
-</div>
+        // ===== ПЕРЕМЕННЫЕ =====
+        let currentUser = null;
+        let statusRef = null;
 
-<!-- QR-генератор (обычный скрипт — window.qrcode) -->
-<script src="js/qrcode.min.js"></script>
+        // ===== СЛУШАТЕЛЬ СТАТУСА =====
+        function listenToStatus() {
+            statusRef = db.ref('toilet_status');
+            statusRef.on('value', snap => {
+                const data = snap.val();
+                updateStatusUI(data);
+            });
+        }
 
-<!-- Приложение (ES-модуль для импорта Firebase) -->
-<script type="module" src="js/app.js"></script>
+        // ===== ОБНОВЛЕНИЕ СТАТУСА =====
+        function updateStatusUI(data) {
+            const isBusy = data && data.status === 'busy';
+            const userName = data && data.user ? data.user : '';
+            const updatedAt = data && data.updatedAt ? new Date(data.updatedAt).toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'}) : '';
+            
+            const updateStatus = (div, icon, text, sub) => {
+                if (!div) return;
+                if (isBusy) {
+                    div.className = 'toilet-status status-busy';
+                    icon.textContent = '🔴';
+                    text.textContent = 'ЗАНЯТ';
+                    sub.textContent = `Занял: ${userName}${updatedAt ? ' • ' + updatedAt : ''}`;
+                } else {
+                    div.className = 'toilet-status status-free';
+                    icon.textContent = '🟢';
+                    text.textContent = 'СВОБОДЕН';
+                    sub.textContent = userName ? `Освободил: ${userName}` : 'Можно занять';
+                }
+            };
+            
+            const statusDivLogin = document.getElementById('toiletStatusLogin');
+            const statusIconLogin = document.getElementById('statusIconLogin');
+            const statusTextLogin = document.getElementById('statusTextLogin');
+            const statusSubLogin = document.getElementById('statusSubLogin');
+            
+            const statusDivMain = document.getElementById('toiletStatusMain');
+            const statusIconMain = document.getElementById('statusIconMain');
+            const statusTextMain = document.getElementById('statusTextMain');
+            const statusSubMain = document.getElementById('statusSubMain');
+            
+            if (statusDivLogin) updateStatus(statusDivLogin, statusIconLogin, statusTextLogin, statusSubLogin);
+            if (statusDivMain) updateStatus(statusDivMain, statusIconMain, statusTextMain, statusSubMain);
+            
+            // Обновляем информацию в user-info
+            const statusInfo = document.getElementById('statusInfo');
+            if (statusInfo) {
+                statusInfo.textContent = isBusy ? `🔴 Туалет занят (${userName})` : '🟢 Туалет свободен';
+            }
+            
+            // Блокируем кнопки в зависимости от статуса
+            const busyBtn = document.getElementById('busyBtn');
+            const freeBtn = document.getElementById('freeBtn');
+            if (busyBtn) busyBtn.disabled = isBusy;
+            if (freeBtn) freeBtn.disabled = !isBusy;
+            
+            if (busyBtn) busyBtn.style.opacity = isBusy ? '0.5' : '1';
+            if (freeBtn) freeBtn.style.opacity = !isBusy ? '0.5' : '1';
+        }
 
+        // ===== ВХОД/ВЫХОД =====
+        function login() {
+            const name = document.getElementById('userNameInput').value.trim();
+            if (!name) {
+                showToast('❌ Введите ваше имя!', true);
+                return;
+            }
+            
+            currentUser = name;
+            localStorage.setItem('toilet_user', name);
+            
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('mainSection').style.display = 'block';
+            updateUI();
+            showToast(`👋 Добро пожаловать, ${name}!`);
+            
+            listenToStatus();
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('toilet_user');
+            if (statusRef) statusRef.off();
+            document.getElementById('loginSection').style.display = 'block';
+            document.getElementById('mainSection').style.display = 'none';
+            document.getElementById('userNameInput').value = '';
+            
+            // Возобновляем слушатель для страницы входа
+            listenToStatus();
+            showToast('👋 Вы вышли');
+        }
+
+        // ===== ОБНОВЛЕНИЕ ИНТЕРФЕЙСА =====
+        function updateUI() {
+            if (!currentUser) return;
+            document.getElementById('displayName').textContent = `👤 ${currentUser}`;
+        }
+
+        // ===== УСТАНОВКА СТАТУСА =====
+        async function setBusy() {
+            if (!currentUser) {
+                showToast('❌ Сначала войдите!', true);
+                return;
+            }
+            
+            try {
+                const snap = await db.ref('toilet_status').once('value');
+                const data = snap.val();
+                
+                if (data && data.status === 'busy') {
+                    showToast('❌ Туалет уже занят!', true);
+                    return;
+                }
+                
+                await db.ref('toilet_status').set({
+                    status: 'busy',
+                    user: currentUser,
+                    updatedAt: firebase.database.ServerValue.TIMESTAMP
+                });
+                
+                showToast(`🔴 ${currentUser}, вы заняли туалет`);
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showToast('❌ Ошибка', true);
+            }
+        }
+
+        async function setFree() {
+            if (!currentUser) {
+                showToast('❌ Сначала войдите!', true);
+                return;
+            }
+            
+            try {
+                const snap = await db.ref('toilet_status').once('value');
+                const data = snap.val();
+                
+                if (!data || data.status !== 'busy') {
+                    showToast('❌ Туалет уже свободен!', true);
+                    return;
+                }
+                
+                // Проверяем, что освобождает тот же пользователь
+                if (data.user !== currentUser) {
+                    showToast(`❌ Туалет занял ${data.user}, только он может освободить!`, true);
+                    return;
+                }
+                
+                await db.ref('toilet_status').set({
+                    status: 'free',
+                    user: currentUser,
+                    updatedAt: firebase.database.ServerValue.TIMESTAMP
+                });
+                
+                showToast(`🟢 ${currentUser}, туалет свободен`);
+            } catch (error) {
+                console.error('Ошибка:', error);
+                showToast('❌ Ошибка', true);
+            }
+        }
+
+        // ===== TOAST =====
+        function showToast(msg, isError = false) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.className = isError ? 'error-toast success-toast' : 'success-toast';
+            toast.style.display = 'block';
+            clearTimeout(toast._timer);
+            toast._timer = setTimeout(() => {
+                toast.style.display = 'none';
+            }, 3000);
+        }
+
+        // ===== ЗАПУСК =====
+        // Запускаем слушатель статуса сразу для страницы входа
+        listenToStatus();
+        
+        const savedUser = localStorage.getItem('toilet_user');
+        if (savedUser) {
+            currentUser = savedUser;
+            document.getElementById('loginSection').style.display = 'none';
+            document.getElementById('mainSection').style.display = 'block';
+            updateUI();
+        }
+    </script>
 </body>
 </html>
