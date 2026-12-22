@@ -282,7 +282,7 @@ table.journal-table th:first-child{z-index:3;background:var(--bg-muted)}
 
 <section class="view-section active" id="view-journal">
 <div class="section-title-bar">
-<div><h2>Журнал — 9 «А»</h2><div class="section-subtitle">Клик по названию разделённого предмета в шапке — сменить группы и кабинеты. Клик по ячейке — оценка 2–5, посещаемость и комментарий.</div></div>
+<div><h2>Журнал — 9 «А»</h2><div class="section-subtitle">Клик по названию разделённого предмета в шапке — сменить группы и кабинеты для этого урока. Клик по ячейке — оценка 2–5, посещаемость и комментарий.</div></div>
 <div class="toolbar">
 <select class="select-control" id="addSubjectSelect"></select>
 <button class="btn btn-primary" id="addSubjectBtn"><i class="fa-solid fa-plus"></i> Урок на дату</button>
@@ -341,7 +341,7 @@ table.journal-table th:first-child{z-index:3;background:var(--bg-muted)}
 
 <section class="view-section" id="view-schedule">
 <div class="section-title-bar">
-<div><h2>Расписание уроков — 9 «А»</h2><div class="section-subtitle">Для разделённых предметов укажите группу, предмет и кабинет. Изменения применяются ко всем датам этого дня недели.</div></div>
+<div><h2>Расписание уроков — 9 «А»</h2><div class="section-subtitle">Для разделённых предметов укажите группу, предмет и кабинет для каждого урока</div></div>
 <div class="toolbar"><button class="btn btn-primary" id="addLessonBtn"><i class="fa-solid fa-plus"></i> Добавить урок</button></div>
 </div>
 <div class="content-card"><div class="schedule-grid" id="scheduleGrid"></div></div>
@@ -493,7 +493,7 @@ table.journal-table th:first-child{z-index:3;background:var(--bg-muted)}
 <div class="modal-header"><h3 id="splitConfigTitle">Группы и кабинеты</h3><button class="modal-close" onclick="closeModal('splitConfigBackdrop')">✕</button></div>
 <div class="modal-body">
 <div class="split-box" id="splitConfigFields"></div>
-<div style="font-size:11.5px;color:var(--text-muted)">Изменения применятся к урокам этого предмета в выбранный день недели (или к предмету по умолчанию).</div>
+<div style="font-size:11.5px;color:var(--text-muted)">Изменения применятся только к выбранному уроку (или к предмету по умолчанию).</div>
 </div>
 <div class="modal-footer">
 <button class="btn btn-outline" onclick="closeModal('splitConfigBackdrop')">Отмена</button>
@@ -515,26 +515,36 @@ const firebaseConfig = {
   messagingSenderId: "327003125316",
   appId: "1:327003125316:web:16ee9508782b3814e9ee11"
 };
-const STORAGE_KEY='edutech_journal_v11';
-const FIRESTORE_DOC_PATH=['edutech','journal_v7'];
+const STORAGE_KEY='edutech_journal_v12';
+const FIRESTORE_DOC_PATH=['edutech','journal_v8'];
 const THEME_KEY='edutech_theme';
 const DAYS=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
 const DAY_NAMES_FULL=['Воскресенье','Понедельник','Вторник','Среда','Четверг','Пятница','Суббота'];
 const QUARTERS=['I четверть','II четверть','III четверть','IV четверть'];
-const QUARTER_RANGES={'I четверть':{start:'2025-09-01',end:'2025-10-26'},'II четверть':{start:'2025-11-05',end:'2025-12-28'},'III четверть':{start:'2026-01-11',end:'2026-03-22'},'IV четверть':{start:'2026-04-01',end:'2026-05-31'}};
 const TEACHER_LOGIN='2347', TEACHER_PASSWORD='2203', STUDENT_PASSWORD='1';
 
 function todayIso(){const d=new Date();const y=d.getFullYear();const m=String(d.getMonth()+1).padStart(2,'0');const day=String(d.getDate()).padStart(2,'0');return `${y}-${m}-${day}`}
-function getCurrentQuarter(){
-  const today=todayIso();
-  for(const[q,r]of Object.entries(QUARTER_RANGES)){if(today>=r.start&&today<=r.end)return q}
-  const m=new Date().getMonth()+1;
+function getAcademicStartYear(iso){
+  const y=parseInt((iso||todayIso()).slice(0,4),10);
+  const m=parseInt((iso||todayIso()).slice(5,7),10);
+  return m>=8 ? y : y-1;
+}
+function getQuarterRange(quarter,refIso){
+  const y=getAcademicStartYear(refIso);
+  if(quarter==='I четверть')return{start:`${y}-09-01`,end:`${y}-10-31`};
+  if(quarter==='II четверть')return{start:`${y}-11-01`,end:`${y}-12-31`};
+  if(quarter==='III четверть')return{start:`${y+1}-01-01`,end:`${y+1}-03-31`};
+  return{start:`${y+1}-04-01`,end:`${y+1}-05-31`};
+}
+function getQuarterForDate(iso){
+  const m=parseInt((iso||todayIso()).slice(5,7),10);
   if(m>=9&&m<=10)return 'I четверть';
   if(m===11||m===12)return 'II четверть';
   if(m>=1&&m<=3)return 'III четверть';
   if(m>=4&&m<=5)return 'IV четверть';
   return 'III четверть';
 }
+function getCurrentQuarter(){return getQuarterForDate(todayIso())}
 
 const defaultStudents=[
 {id:'s1',name:'Соколова Анна'},{id:'s2',name:'Морозов Кирилл'},{id:'s3',name:'Волкова Мария'},{id:'s4',name:'Лебедев Артём'},
@@ -566,14 +576,14 @@ schedule:{
   {id:'l4',subject:'Алгебра',room:'каб. 204'},
   {id:'l5',subject:'Геометрия',room:'каб. 204'},
   {id:'l6',subject:'Литература',room:'каб. 112'},
-  {id:'l14',subject:'Английский язык/Информатика',room:'',groupAssign:{'1':0,'2':1},groupRooms:{'1':'','2':''}}
+  {id:'l14',subject:'Английский язык/Информатика',room:'',groupAssign:{'1':0,'2':1},groupRooms:{'1':'18','2':'19'}}
 ],
 'Среда':[{id:'l7',subject:'Алгебра',room:'каб. 204'},{id:'l8',subject:'История',room:'каб. 118'}],
 'Четверг':[
   {id:'l9',subject:'Алгебра',room:'каб. 204'},
   {id:'l10',subject:'Русский язык',room:'каб. 112'},
   {id:'l11',subject:'История',room:'каб. 118'},
-  {id:'l15',subject:'Английский язык/Информатика',room:'',groupAssign:{'1':0,'2':1},groupRooms:{'1':'','2':''}}
+  {id:'l15',subject:'Английский язык/Информатика',room:'',groupAssign:{'1':0,'2':1},groupRooms:{'1':'18','2':'19'}}
 ],
 'Пятница':[{id:'l12',subject:'Геометрия',room:'каб. 204'},{id:'l13',subject:'Физика',room:'лаб. 301'}],
 'Суббота':[]
@@ -583,11 +593,11 @@ messages:[]
 
 let state=clone(defaultState);
 let currentRole=null, currentStudentId=null, currentDate=todayIso(), diaryWeekStart=getMonday(todayIso());
-let currentCell={subject:'',date:'',studentId:'',tempGrade:'',tempAtt:''};
-let currentHw={subject:'',date:''};
+let currentCell={subject:'',date:'',studentId:'',lessonId:'',tempGrade:'',tempAtt:''};
+let currentHw={subject:'',date:'',lessonId:''};
 let currentStudent={mode:'add',id:null};
 let currentLesson={mode:'add',day:'Понедельник',id:null};
-let currentSplitConfig={subject:'',date:'',dayName:'',from:''};
+let currentSplitConfig={subject:'',date:'',dayName:'',lessonId:'',from:''};
 let pendingAddSubjectOnDate=null;
 
 let firestoreReady=false, db=null, docRef=null, pendingSaves=0;
@@ -644,14 +654,41 @@ function getInitials(n){return n.trim().split(/\s+/).slice(0,2).map(w=>w[0]?.toU
 function formatDateRu(iso){if(!iso)return '';const p=iso.split('-');return p.length===3?`${p[2]}.${p[1]}`:iso}
 function formatDateFullRu(iso){if(!iso)return '';const p=iso.split('-');return p.length===3?`${p[2]}.${p[1]}.${p[0]}`:iso}
 function getDayNameForDate(iso){const d=new Date(iso+'T00:00:00');return DAY_NAMES_FULL[d.getDay()]}
-function getQuarterForDate(iso){for(const[q,r]of Object.entries(QUARTER_RANGES)){if(iso>=r.start&&iso<=r.end)return q}return 'Вне учёбы'}
 function shiftDate(iso,days){const d=new Date(iso+'T00:00:00');d.setDate(d.getDate()+days);return d.toISOString().slice(0,10)}
 function getMonday(iso){const d=new Date(iso+'T00:00:00');const day=d.getDay();const diff=day===0?-6:1-day;d.setDate(d.getDate()+diff);return d.toISOString().slice(0,10)}
-function getCellKey(s,d){return s+'||'+d}
-function getEntry(s,d){const k=getCellKey(s,d);if(!state.journal[k])state.journal[k]={homework:'',cells:{}};if(!state.journal[k].cells)state.journal[k].cells={};return state.journal[k]}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function escapeStr(s){return String(s).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}
-function getDatesForSubject(s){const p=s+'||';return Object.keys(state.journal||{}).filter(k=>k.startsWith(p)).map(k=>k.slice(p.length)).sort()}
+
+/* ==== КЛЮЧИ ЖУРНАЛА ПО УРОКУ ==== */
+function getCellKey(subject,date,lessonId){
+  return lessonId ? `${subject}||${date}||${lessonId}` : `${subject}||${date}`;
+}
+function getEntry(subject,date,lessonId){
+  const k=getCellKey(subject,date,lessonId);
+  if(!state.journal[k])state.journal[k]={homework:'',cells:{}};
+  if(!state.journal[k].cells)state.journal[k].cells={};
+  return state.journal[k];
+}
+function getDatesForSubject(s){
+  const p=s+'||';const set=new Set();
+  Object.keys(state.journal||{}).forEach(k=>{
+    if(k.startsWith(p)){const parts=k.split('||');if(parts[1])set.add(parts[1])}
+  });
+  return [...set].sort();
+}
+function getGradesForStudentSubject(studentId,subject,startDate,endDate){
+  const res=[];
+  Object.entries(state.journal||{}).forEach(([k,e])=>{
+    const parts=k.split('||');const s=parts[0],d=parts[1];
+    if(s!==subject)return;
+    if(startDate&&d<startDate)return;
+    if(endDate&&d>endDate)return;
+    const cell=e.cells?.[studentId];
+    if(cell?.grade)res.push({date:d,grade:cell.grade});
+  });
+  res.sort((a,b)=>a.date.localeCompare(b.date));
+  return res;
+}
 
 /* ==== ГРУППЫ / РАЗДЕЛЁННЫЕ ПРЕДМЕТЫ ==== */
 function getSubjectMeta(subject){
@@ -665,17 +702,6 @@ function getSubjectMeta(subject){
 }
 function isSplitSubject(subject){return getSubjectMeta(subject).split===true}
 function getGroupForStudent(id){return state.studentGroups?.[id]||1}
-
-/* Единый источник: урок в расписании для дня недели → иначе настройки предмета */
-function getLessonConfigForDate(subject,date){
-  const meta=getSubjectMeta(subject);
-  if(!meta.split)return{meta,groupAssign:{},groupRooms:{}};
-  const dayName=getDayNameForDate(date);
-  const lesson=(state.schedule?.[dayName]||[]).find(l=>l.subject===subject);
-  const assign=(lesson&&lesson.groupAssign)||meta.groupAssign||{'1':0,'2':1};
-  const rooms=(lesson&&lesson.groupRooms)||meta.defaultRooms||{'1':'','2':''};
-  return{meta,groupAssign:assign,groupRooms:rooms};
-}
 function getPartIndexForGroup(subject,group,groupAssign){
   const ga=groupAssign||getSubjectMeta(subject).groupAssign||{'1':0,'2':1};
   return ga[String(group)]!==undefined?ga[String(group)]:(group===1?0:1);
@@ -686,35 +712,47 @@ function getGroupForPart(subject,idx,groupAssign){
   if(ga['2']===idx)return 2;
   return idx===0?1:2;
 }
-function getPartForStudentOnDate(subject,date,studentId){
-  const cfg=getLessonConfigForDate(subject,date);
-  if(!cfg.meta.split)return subject;
-  const g=getGroupForStudent(studentId);
-  const idx=getPartIndexForGroup(subject,g,cfg.groupAssign);
-  return cfg.meta.parts[idx]||subject;
+function getConfigForLesson(lesson){
+  const meta=getSubjectMeta(lesson.subject);
+  if(!meta.split)return{meta,groupAssign:{},groupRooms:{}};
+  const assign=lesson.groupAssign||meta.groupAssign||{'1':0,'2':1};
+  const rooms=lesson.groupRooms||meta.defaultRooms||{'1':'','2':''};
+  return{meta,groupAssign:assign,groupRooms:rooms};
 }
-function getRoomForStudentOnDate(subject,date,studentId){
-  const cfg=getLessonConfigForDate(subject,date);
-  if(!cfg.meta.split)return '';
+function getPartForLessonStudent(lesson,studentId){
+  const cfg=getConfigForLesson(lesson);
+  if(!cfg.meta.split)return lesson.subject;
   const g=getGroupForStudent(studentId);
-  return (cfg.groupRooms&&cfg.groupRooms[String(g)])||'';
+  const idx=getPartIndexForGroup(lesson.subject,g,cfg.groupAssign);
+  return cfg.meta.parts[idx]||lesson.subject;
+}
+function getRoomForLessonStudent(lesson,studentId){
+  const cfg=getConfigForLesson(lesson);
+  if(!cfg.meta.split)return lesson.room||'';
+  const g=getGroupForStudent(studentId);
+  return cfg.groupRooms[String(g)]||'';
 }
 
 function getLessonColumnsForDate(date){
   const dayName=getDayNameForDate(date);
   const scheduled=state.schedule?.[dayName]||[];
-  const cols=scheduled.map(l=>({subject:l.subject,room:l.room||'',id:l.id}));
+  const cols=scheduled.map(l=>({...l}));
   const ss=new Set(scheduled.map(l=>l.subject));
-  Object.keys(state.journal||{}).forEach(k=>{const[s,d]=k.split('||');if(d===date&&!ss.has(s))cols.push({subject:s,room:'',id:'extra_'+s})});
-  return{dayName,columns:cols}
+  Object.keys(state.journal||{}).forEach(k=>{
+    const parts=k.split('||');const s=parts[0],d=parts[1];
+    if(d===date&&!ss.has(s)){
+      if(!cols.some(c=>c.id==='extra_'+s))cols.push({id:'extra_'+s,subject:s,room:''});
+    }
+  });
+  return{dayName,columns:cols};
 }
-function getHomeworkForGroup(subject,date,group){
-  const e=getEntry(subject,date);
+function getHomeworkForGroup(subject,date,group,lessonId){
+  const e=getEntry(subject,date,lessonId);
   if(isSplitSubject(subject))return (e.homeworks&&e.homeworks[String(group)])||'';
   return e.homework||'';
 }
-function setHomeworkForGroup(subject,date,group,text){
-  const e=getEntry(subject,date);
+function setHomeworkForGroup(subject,date,group,text,lessonId){
+  const e=getEntry(subject,date,lessonId);
   if(isSplitSubject(subject)){if(!e.homeworks)e.homeworks={};e.homeworks[String(group)]=text}
   else e.homework=text;
 }
@@ -822,7 +860,7 @@ function markMessagesReadIfNeeded(){
 /* ==== СТАТИСТИКА ==== */
 function calcDateStats(date){
   const{columns}=getLessonColumnsForDate(date);let grades=0,marks=0,comments=0;
-  columns.forEach(c=>{const e=state.journal[getCellKey(c.subject,date)];if(!e?.cells)return;Object.values(e.cells).forEach(cl=>{if(cl?.grade)grades++;if(cl?.att)marks++;if(cl?.comment)comments++})});
+  columns.forEach(c=>{const e=getEntry(c.subject,date,c.id);if(!e?.cells)return;Object.values(e.cells).forEach(cl=>{if(cl?.grade)grades++;if(cl?.att)marks++;if(cl?.comment)comments++})});
   return{students:state.students.length,lessons:columns.length,grades,marks,comments}
 }
 function renderJournalStats(){
@@ -860,25 +898,25 @@ function renderJournal(){
   columns.forEach(c=>{
     const meta=getSubjectMeta(c.subject);
     if(meta.split){
-      const cfg=getLessonConfigForDate(c.subject,date);
+      const cfg=getConfigForLesson(c);
       const partLines=meta.parts.map((p,i)=>{
         const g=getGroupForPart(c.subject,i,cfg.groupAssign);
-        const r=(cfg.groupRooms&&cfg.groupRooms[String(g)])||'';
+        const r=cfg.groupRooms[String(g)]||'';
         return `<div style="font-size:11.5px;font-weight:600">${escapeHtml(p)} <span style="color:var(--text-soft);font-weight:400">(${g} гр.${r?', каб. '+escapeHtml(r):', каб. —'})</span></div>`;
       }).join('');
-      const e=getEntry(c.subject,date);
+      const e=getEntry(c.subject,date,c.id);
       const hw1=(e.homeworks?.['1']||'').trim(),hw2=(e.homeworks?.['2']||'').trim();
       const hwPreview=(hw1||hw2)?`Гр1: ${hw1||'—'} | Гр2: ${hw2||'—'}`:'Добавить Д/з...';
       thead+=`<th>
         <div class="lesson-header">
-          <div class="lesson-subject" style="cursor:pointer" onclick="openSplitConfigModal('${escapeStr(c.subject)}','${date}','journal')" title="Нажмите, чтобы изменить группы и кабинеты">${partLines}<div style="font-size:10.5px;color:var(--primary);font-weight:600;margin-top:3px"><i class="fa-solid fa-gear"></i> изменить</div></div>
-          <div class="hw-preview" onclick="openHwModal('${escapeStr(c.subject)}','${date}')" title="Изменить Д/з">${escapeHtml(hwPreview)}</div>
+          <div class="lesson-subject" style="cursor:pointer" onclick="openSplitConfigModal('${escapeStr(c.subject)}','${date}','journal','${c.id}')" title="Нажмите, чтобы изменить группы и кабинеты для этого урока">${partLines}<div style="font-size:10.5px;color:var(--primary);font-weight:600;margin-top:3px"><i class="fa-solid fa-gear"></i> изменить</div></div>
+          <div class="hw-preview" onclick="openHwModal('${escapeStr(c.subject)}','${date}','${c.id}')" title="Изменить Д/з">${escapeHtml(hwPreview)}</div>
         </div>
       </th>`;
     }else{
-      const e=getEntry(c.subject,date);
+      const e=getEntry(c.subject,date,c.id);
       const hw=e.homework||'Добавить Д/з...';
-      thead+=`<th><div class="lesson-header"><div class="lesson-subject">${escapeHtml(c.subject)}</div>${c.room?`<div class="lesson-room">${escapeHtml(c.room)}</div>`:''}<div class="hw-preview" onclick="openHwModal('${escapeStr(c.subject)}','${date}')">${escapeHtml(hw)}</div></div></th>`;
+      thead+=`<th><div class="lesson-header"><div class="lesson-subject">${escapeHtml(c.subject)}</div>${c.room?`<div class="lesson-room">${escapeHtml(c.room)}</div>`:''}<div class="hw-preview" onclick="openHwModal('${escapeStr(c.subject)}','${date}','${c.id}')">${escapeHtml(hw)}</div></div></th>`;
     }
   });
   thead+=`</tr></thead>`;
@@ -889,12 +927,12 @@ function renderJournal(){
     const g=getGroupForStudent(st.id);
     body+=`<tr><td><div style="display:flex;align-items:center;gap:10px"><div class="avatar-sm" style="width:28px;height:28px;font-size:11px">${getInitials(st.name)}</div><span style="font-weight:600">${escapeHtml(st.name)}</span><span style="font-size:11px;color:var(--text-soft);font-weight:500">${g} гр.</span></div></td>`;
     columns.forEach(c=>{
-      const e=getEntry(c.subject,date);
+      const e=getEntry(c.subject,date,c.id);
       const cell=e.cells[st.id]||{grade:'',att:'',comment:''};
-      const partName=isSplitSubject(c.subject)?getPartForStudentOnDate(c.subject,date,st.id):c.subject;
-      const room=isSplitSubject(c.subject)?getRoomForStudentOnDate(c.subject,date,st.id):'';
+      const partName=isSplitSubject(c.subject)?getPartForLessonStudent(c,st.id):c.subject;
+      const room=isSplitSubject(c.subject)?getRoomForLessonStudent(c,st.id):(c.room||'');
       const title=`${partName}${room?', каб. '+room:''}${cell.comment?' • '+cell.comment:''}`;
-      body+=`<td class="journal-cell" onclick="openCellModal('${escapeStr(c.subject)}','${date}','${st.id}')" title="${escapeHtml(title)}">${cell.comment?`<span class="comment-dot"><i class="fa-solid fa-comment"></i></span>`:''}<div class="cell-content">${cell.grade?`<span class="badge badge-grade g-${cell.grade}">${cell.grade}</span>`:''}${cell.att?`<span class="badge badge-att att-${cell.att}">${cell.att}</span>`:''}${!cell.grade&&!cell.att?`<span class="cell-present-mark">•</span>`:''}</div></td>`;
+      body+=`<td class="journal-cell" onclick="openCellModal('${escapeStr(c.subject)}','${date}','${st.id}','${c.id}')" title="${escapeHtml(title)}">${cell.comment?`<span class="comment-dot"><i class="fa-solid fa-comment"></i></span>`:''}<div class="cell-content">${cell.grade?`<span class="badge badge-grade g-${cell.grade}">${cell.grade}</span>`:''}${cell.att?`<span class="badge badge-att att-${cell.att}">${cell.att}</span>`:''}${!cell.grade&&!cell.att?`<span class="cell-present-mark">•</span>`:''}</div></td>`;
     });
     body+=`</tr>`;
   });
@@ -902,12 +940,18 @@ function renderJournal(){
   table.innerHTML=thead+body;
 }
 
-function openCellModal(subject,date,studentId){
+function findLessonById(subject,date,lessonId){
+  const dayName=getDayNameForDate(date);
+  return (state.schedule?.[dayName]||[]).find(l=>l.id===lessonId)||{id:lessonId,subject,room:''};
+}
+
+function openCellModal(subject,date,studentId,lessonId){
   if(currentRole!=='teacher')return;
   const st=state.students.find(s=>s.id===studentId);if(!st)return;
-  const e=getEntry(subject,date);const cell=e.cells[studentId]||{grade:'',att:'',comment:''};
-  currentCell={subject,date,studentId,tempGrade:cell.grade||'',tempAtt:cell.att||''};
-  const partName=isSplitSubject(subject)?getPartForStudentOnDate(subject,date,studentId):subject;
+  const e=getEntry(subject,date,lessonId);const cell=e.cells[studentId]||{grade:'',att:'',comment:''};
+  currentCell={subject,date,studentId,lessonId,tempGrade:cell.grade||'',tempAtt:cell.att||''};
+  const lesson=findLessonById(subject,date,lessonId);
+  const partName=isSplitSubject(subject)?getPartForLessonStudent(lesson,studentId):subject;
   document.getElementById('cellModalTitle').textContent=`${st.name} • ${partName} (${formatDateRu(date)})`;
   document.getElementById('cellCommentInput').value=cell.comment||'';
   updateChoice('gradeChoices','data-grade',currentCell.tempGrade);
@@ -919,16 +963,16 @@ document.querySelectorAll('#gradeChoices .choice-btn').forEach(b=>b.addEventList
 document.querySelectorAll('#attChoices .choice-btn').forEach(b=>b.addEventListener('click',()=>{currentCell.tempAtt=b.getAttribute('data-att');updateChoice('attChoices','data-att',currentCell.tempAtt)}));
 document.getElementById('saveCellBtn').addEventListener('click',()=>{
   if(currentRole!=='teacher')return;
-  const{subject,date,studentId,tempGrade,tempAtt}=currentCell;
-  const e=getEntry(subject,date);const comment=document.getElementById('cellCommentInput').value.trim();
+  const{subject,date,studentId,lessonId,tempGrade,tempAtt}=currentCell;
+  const e=getEntry(subject,date,lessonId);const comment=document.getElementById('cellCommentInput').value.trim();
   if(!tempGrade&&!tempAtt&&!comment)delete e.cells[studentId];
   else e.cells[studentId]={grade:tempGrade,att:tempAtt,comment};
   saveState();closeModal('cellModalBackdrop');renderJournal();renderHomeworkList();renderFinalGrades();showToast('Сохранено');
 });
 document.getElementById('clearCellBtn').addEventListener('click',()=>{
   if(currentRole!=='teacher')return;
-  const{subject,date,studentId}=currentCell;
-  delete getEntry(subject,date).cells[studentId];
+  const{subject,date,studentId,lessonId}=currentCell;
+  delete getEntry(subject,date,lessonId).cells[studentId];
   saveState();closeModal('cellModalBackdrop');renderJournal();renderHomeworkList();renderFinalGrades();showToast('Очищено');
 });
 
@@ -940,28 +984,34 @@ document.getElementById('todayBtn').addEventListener('click',()=>{currentDate=to
 document.getElementById('addSubjectBtn').addEventListener('click',()=>{
   if(currentRole!=='teacher')return;
   const s=document.getElementById('addSubjectSelect').value;if(!s)return;
-  if(isSplitSubject(s)){pendingAddSubjectOnDate=s;openSplitConfigModal(s,currentDate,'journal');return}
-  getEntry(s,currentDate);saveState();renderJournal();showToast(`«${s}» добавлен на ${formatDateRu(currentDate)}`);
+  const dayName=getDayNameForDate(currentDate);
+  if(isSplitSubject(s)){
+    // create a specific lesson for this date by adding to schedule day if not present, or use extra id
+    const extraId='extra_'+s+'_'+Date.now();
+    if(!state.schedule[dayName])state.schedule[dayName]=[];
+    state.schedule[dayName].push({id:extraId,subject:s,room:''});
+    saveState();renderJournal();renderSchedule();
+    openSplitConfigModal(s,currentDate,'journal',extraId);
+    return;
+  }
+  const extraId='extra_'+s;
+  getEntry(s,currentDate,extraId);saveState();renderJournal();showToast(`«${s}» добавлен на ${formatDateRu(currentDate)}`);
 });
 
-/* ==== НАСТРОЙКА ГРУПП И КАБИНЕТОВ ==== */
-function openSplitConfigModal(subject,date,from){
+/* ==== НАСТРОЙКА ГРУПП И КАБИНЕТОВ (ДЛЯ КОНКРЕТНОГО УРОКА) ==== */
+function openSplitConfigModal(subject,date,from,lessonId){
   const meta=getSubjectMeta(subject);if(!meta.split)return;
-  let dayName='';
-  let assign={...meta.groupAssign}, rooms={...meta.defaultRooms};
-  if(from==='journal'){
-    dayName=getDayNameForDate(date);
-    const cfg=getLessonConfigForDate(subject,date);
-    assign={...cfg.groupAssign};rooms={...cfg.groupRooms};
-  }else if(from==='schedule'){
-    dayName=currentSplitConfig.dayName||'Понедельник';
-    const lesson=(state.schedule?.[dayName]||[]).find(l=>l.subject===subject);
-    if(lesson){assign={...(lesson.groupAssign||meta.groupAssign)};rooms={...(lesson.groupRooms||meta.defaultRooms)}}
-  }else{ /* subject default */
-    assign={...meta.groupAssign};rooms={...meta.defaultRooms};
+  let dayName='',lesson=null,assign={...meta.groupAssign},rooms={...meta.defaultRooms};
+  if(from==='subject'){
+    document.getElementById('splitConfigTitle').textContent=`По умолчанию: ${subject} • группы и кабинеты`;
+  }else{
+    dayName=from==='journal'?getDayNameForDate(date):currentSplitConfig.dayName;
+    lesson=findLessonById(subject,date,lessonId);
+    assign={...(lesson.groupAssign||meta.groupAssign)};
+    rooms={...(lesson.groupRooms||meta.defaultRooms)};
+    document.getElementById('splitConfigTitle').textContent=`${subject} • урок ${dayName} (${formatDateRu(date)})`;
   }
-  currentSplitConfig={subject,date,dayName,from};
-  document.getElementById('splitConfigTitle').textContent=(from==='subject'?'По умолчанию: ':'')+subject+' • группы и кабинеты';
+  currentSplitConfig={subject,date,dayName,lessonId,from};
   const box=document.getElementById('splitConfigFields');
   const g1=assign['1']!==undefined?assign['1']:0;
   const g2=assign['2']!==undefined?assign['2']:(g1===0?1:0);
@@ -981,7 +1031,7 @@ function openSplitConfigModal(subject,date,from){
 
 document.getElementById('saveSplitConfigBtn').addEventListener('click',()=>{
   if(currentRole!=='teacher')return;
-  const{subject,date,dayName,from}=currentSplitConfig;
+  const{subject,date,dayName,lessonId,from}=currentSplitConfig;
   const meta=getSubjectMeta(subject);
   const g1=parseInt(document.getElementById('splitG1Part').value,10)||0;
   let g2=parseInt(document.getElementById('splitG2Part').value,10);if(isNaN(g2))g2=g1===0?1:0;
@@ -995,20 +1045,18 @@ document.getElementById('saveSplitConfigBtn').addEventListener('click',()=>{
     state.subjectMeta[subject].groupAssign=assign;
     state.subjectMeta[subject].defaultRooms=rooms;
   }else{
-    const day=from==='journal'?getDayNameForDate(date):dayName;
-    const lessons=state.schedule?.[day]||[];
-    const matching=lessons.filter(l=>l.subject===subject);
-    if(matching.length){
-      matching.forEach(l=>{l.groupAssign=assign;l.groupRooms=rooms});
-    }else{
-      // если урока на этот день недели нет — сохраняем как значения по умолчанию у предмета
-      if(!state.subjectMeta[subject])state.subjectMeta[subject]={split:true,parts:meta.parts};
-      state.subjectMeta[subject].groupAssign=assign;
-      state.subjectMeta[subject].defaultRooms=rooms;
+    const day=dayName||getDayNameForDate(date);
+    if(!state.schedule[day])state.schedule[day]=[];
+    let lesson=state.schedule[day].find(l=>l.id===lessonId);
+    if(!lesson){
+      lesson={id:lessonId,subject,room:''};
+      state.schedule[day].push(lesson);
     }
+    lesson.groupAssign=assign;
+    lesson.groupRooms=rooms;
     if(from==='journal'){
-      getEntry(subject,date); // чтобы столбец появился в журнале
-      pendingAddSubjectOnDate=null;
+      // ensure journal entry exists for this lesson
+      getEntry(subject,date,lessonId);
     }
   }
   saveState();closeModal('splitConfigBackdrop');
@@ -1017,42 +1065,43 @@ document.getElementById('saveSplitConfigBtn').addEventListener('click',()=>{
 });
 
 /* ==== Д/З ==== */
-function openHwModal(subject,date){
+function openHwModal(subject,date,lessonId){
   if(currentRole!=='teacher')return;
-  currentHw={subject,date};
+  currentHw={subject,date,lessonId};
   const meta=getSubjectMeta(subject);
   const f=document.getElementById('hwFields');
   document.getElementById('hwModalTitle').textContent=`Д/з: ${subject} (${formatDateRu(date)})`;
   if(meta.split){
-    const cfg=getLessonConfigForDate(subject,date);
+    const lesson=findLessonById(subject,date,lessonId);
+    const cfg=getConfigForLesson(lesson);
     const idx1=getPartIndexForGroup(subject,1,cfg.groupAssign);
     const idx2=getPartIndexForGroup(subject,2,cfg.groupAssign);
     f.innerHTML=`
       <div class="form-group"><label>1 группа — ${escapeHtml(meta.parts[idx1]||'')}</label><textarea class="form-textarea" id="hwInputG1"></textarea></div>
       <div class="form-group"><label>2 группа — ${escapeHtml(meta.parts[idx2]||'')}</label><textarea class="form-textarea" id="hwInputG2"></textarea></div>`;
-    const e=getEntry(subject,date);
+    const e=getEntry(subject,date,lessonId);
     document.getElementById('hwInputG1').value=e.homeworks?.['1']||'';
     document.getElementById('hwInputG2').value=e.homeworks?.['2']||'';
   }else{
     f.innerHTML=`<div class="form-group"><label>Текст домашнего задания</label><textarea class="form-textarea" id="hwInput"></textarea></div>`;
-    document.getElementById('hwInput').value=getEntry(subject,date).homework||'';
+    document.getElementById('hwInput').value=getEntry(subject,date,lessonId).homework||'';
   }
   document.getElementById('hwModalBackdrop').classList.add('open');
 }
 document.getElementById('saveHwBtn').addEventListener('click',()=>{
   if(currentRole!=='teacher')return;
-  const{subject,date}=currentHw;
+  const{subject,date,lessonId}=currentHw;
   if(isSplitSubject(subject)){
-    setHomeworkForGroup(subject,date,'1',(document.getElementById('hwInputG1')?.value||'').trim());
-    setHomeworkForGroup(subject,date,'2',(document.getElementById('hwInputG2')?.value||'').trim());
-  }else getEntry(subject,date).homework=(document.getElementById('hwInput')?.value||'').trim();
+    setHomeworkForGroup(subject,date,'1',(document.getElementById('hwInputG1')?.value||'').trim(),lessonId);
+    setHomeworkForGroup(subject,date,'2',(document.getElementById('hwInputG2')?.value||'').trim(),lessonId);
+  }else getEntry(subject,date,lessonId).homework=(document.getElementById('hwInput')?.value||'').trim();
   saveState();closeModal('hwModalBackdrop');renderJournal();renderHomeworkList();showToast('Д/з сохранено');
 });
 document.getElementById('deleteHwBtn').addEventListener('click',()=>{
   if(currentRole!=='teacher')return;
-  const{subject,date}=currentHw;
-  if(isSplitSubject(subject)){setHomeworkForGroup(subject,date,'1','');setHomeworkForGroup(subject,date,'2','')}
-  else getEntry(subject,date).homework='';
+  const{subject,date,lessonId}=currentHw;
+  if(isSplitSubject(subject)){setHomeworkForGroup(subject,date,'1','',lessonId);setHomeworkForGroup(subject,date,'2','',lessonId)}
+  else getEntry(subject,date,lessonId).homework='';
   saveState();closeModal('hwModalBackdrop');renderJournal();renderHomeworkList();showToast('Д/з удалено');
 });
 function renderCreateHwFields(){
@@ -1060,7 +1109,9 @@ function renderCreateHwFields(){
   const meta=getSubjectMeta(subject);
   const f=document.getElementById('createHwFields');
   if(meta.split){
-    const cfg=getLessonConfigForDate(subject,currentDate);
+    const dayName=getDayNameForDate(currentDate);
+    const lesson=(state.schedule?.[dayName]||[]).find(l=>l.subject===subject)||{id:'extra_'+subject,subject,room:''};
+    const cfg=getConfigForLesson(lesson);
     const idx1=getPartIndexForGroup(subject,1,cfg.groupAssign);
     const idx2=getPartIndexForGroup(subject,2,cfg.groupAssign);
     f.innerHTML=`
@@ -1083,49 +1134,57 @@ document.getElementById('saveCreateHwBtn').addEventListener('click',()=>{
   const subject=document.getElementById('createHwSubject').value;
   const date=document.getElementById('createHwDate').value;
   if(!date){showToast('Укажите дату','error');return}
+  const dayName=getDayNameForDate(date);
+  const lesson=(state.schedule?.[dayName]||[]).find(l=>l.subject===subject);
+  const lessonId=lesson?lesson.id:'extra_'+subject;
+  if(!lesson){ // ensure it exists in journal
+    getEntry(subject,date,lessonId);
+  }
   if(isSplitSubject(subject)){
     const t1=(document.getElementById('createHwTextG1')?.value||'').trim();
     const t2=(document.getElementById('createHwTextG2')?.value||'').trim();
     if(!t1&&!t2){showToast('Введите текст для групп','error');return}
-    setHomeworkForGroup(subject,date,'1',t1);
-    setHomeworkForGroup(subject,date,'2',t2);
+    setHomeworkForGroup(subject,date,'1',t1,lessonId);
+    setHomeworkForGroup(subject,date,'2',t2,lessonId);
   }else{
     const t=(document.getElementById('createHwText')?.value||'').trim();
     if(!t){showToast('Введите текст','error');return}
-    getEntry(subject,date).homework=t;
+    getEntry(subject,date,lessonId).homework=t;
   }
   saveState();closeModal('createHwModalBackdrop');renderJournal();renderHomeworkList();showToast('Д/з создано');
 });
+
 function renderHomeworkList(){
   const tbody=document.getElementById('homeworkTableBody');
   const isStudent=currentRole==='student';
   const rows=[];
   Object.entries(state.journal||{}).forEach(([k,e])=>{
-    const[s,d]=k.split('||');
+    const parts=k.split('||');const s=parts[0],d=parts[1],lessonId=parts[2]||'';
+    const lesson=findLessonById(s,d,lessonId);
     if(isSplitSubject(s)){
       const meta=getSubjectMeta(s);
-      const cfg=getLessonConfigForDate(s,d);
+      const cfg=getConfigForLesson(lesson);
       ['1','2'].forEach(g=>{
         if(isStudent&&String(getGroupForStudent(currentStudentId))!==g)return;
         const txt=(e.homeworks&&e.homeworks[g]&&e.homeworks[g].trim())||'';
         if(txt){
           const idx=getPartIndexForGroup(s,Number(g),cfg.groupAssign);
-          rows.push({subject:s,label:`${meta.parts[idx]||s} (${g} гр.)`,date:d,homework:txt});
+          rows.push({subject:s,lessonId,label:`${meta.parts[idx]||s} (${g} гр.)`,date:d,homework:txt});
         }
       });
     }else if(e.homework&&e.homework.trim()){
-      rows.push({subject:s,label:s,date:d,homework:e.homework});
+      rows.push({subject:s,lessonId,label:s,date:d,homework:e.homework});
     }
   });
   rows.sort((a,b)=>a.date.localeCompare(b.date)||a.label.localeCompare(b.label));
   if(!rows.length){tbody.innerHTML=`<tr><td colspan="${isStudent?3:4}" class="empty-state">Домашние задания не заданы</td></tr>`;return}
-  tbody.innerHTML=rows.map(r=>`<tr><td style="font-weight:600">${escapeHtml(r.label)}</td><td style="text-align:center">${formatDateRu(r.date)}</td><td>${escapeHtml(r.homework)}</td>${isStudent?'':`<td style="text-align:center"><button class="btn btn-outline btn-sm" onclick="openHwModal('${escapeStr(r.subject)}','${r.date}')"><i class="fa-solid fa-pen"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteHwFromList('${escapeStr(r.subject)}','${r.date}')"><i class="fa-solid fa-trash"></i></button></td>`}</tr>`).join('');
+  tbody.innerHTML=rows.map(r=>`<tr><td style="font-weight:600">${escapeHtml(r.label)}</td><td style="text-align:center">${formatDateRu(r.date)}</td><td>${escapeHtml(r.homework)}</td>${isStudent?'':`<td style="text-align:center"><button class="btn btn-outline btn-sm" onclick="openHwModal('${escapeStr(r.subject)}','${r.date}','${r.lessonId}')"><i class="fa-solid fa-pen"></i></button> <button class="btn btn-danger btn-sm" onclick="deleteHwFromList('${escapeStr(r.subject)}','${r.date}','${r.lessonId}')"><i class="fa-solid fa-trash"></i></button></td>`}</tr>`).join('');
 }
-function deleteHwFromList(s,d){
+function deleteHwFromList(s,d,lessonId){
   if(currentRole!=='teacher')return;
   if(!confirm('Удалить Д/з?'))return;
-  if(isSplitSubject(s)){setHomeworkForGroup(s,d,'1','');setHomeworkForGroup(s,d,'2','')}
-  else getEntry(s,d).homework='';
+  if(isSplitSubject(s)){setHomeworkForGroup(s,d,'1','',lessonId);setHomeworkForGroup(s,d,'2','',lessonId)}
+  else getEntry(s,d,lessonId).homework='';
   saveState();renderHomeworkList();renderJournal();showToast('Д/з удалено');
 }
 
@@ -1201,7 +1260,7 @@ function renderSchedule(){
       const meta=getSubjectMeta(l.subject);
       let title,room;
       if(meta.split){
-        const cfg=getLessonConfigForDate(l.subject, getDateForDayInCurrentWeek(day));
+        const cfg=getConfigForLesson(l);
         title=meta.parts.map((p,i)=>{
           const g=getGroupForPart(l.subject,i,cfg.groupAssign);
           return `${escapeHtml(p)} <span style="color:var(--text-soft);font-weight:400">(${g} гр.)</span>`;
@@ -1211,12 +1270,6 @@ function renderSchedule(){
       return `<div class="lesson-item"><div>${title}<span>${room}</span></div><div style="display:flex;gap:4px"><button class="btn btn-outline btn-sm" style="padding:4px 6px" onclick="openLessonModal('edit','${day}','${l.id}')"><i class="fa-solid fa-pen"></i></button><button class="btn btn-danger btn-sm" style="padding:4px 6px" onclick="deleteLesson('${day}','${l.id}')"><i class="fa-solid fa-xmark"></i></button></div></div>`;
     }).join('')}</div>`;
   }).join('');
-}
-function getDateForDayInCurrentWeek(dayName){
-  const idx=DAYS.indexOf(dayName);
-  if(idx<0)return todayIso();
-  const monday=getMonday(todayIso());
-  return shiftDate(monday,idx);
 }
 function openLessonModal(mode,day='Понедельник',lessonId=null){
   if(currentRole!=='teacher')return;
@@ -1305,7 +1358,7 @@ function renderSubjectList(){
       const ga=meta.groupAssign||{'1':0,'2':1},gr=meta.defaultRooms||{'1':'','2':''};
       extra=`<div style="font-size:11.5px;color:var(--text-soft);font-weight:400;margin-top:3px">По умолчанию: 1 гр. — ${escapeHtml(meta.parts[ga['1']]||'')}${gr['1']?' (каб. '+escapeHtml(gr['1'])+')':''}; 2 гр. — ${escapeHtml(meta.parts[ga['2']]||'')}${gr['2']?' (каб. '+escapeHtml(gr['2'])+')':''}</div>`;
     }
-    const editBtn=meta.split?`<button class="btn btn-outline btn-sm" onclick="openSplitConfigModal('${escapeStr(s)}','','subject')" title="Настроить группы и кабинеты"><i class="fa-solid fa-users-gear"></i></button>`:'';
+    const editBtn=meta.split?`<button class="btn btn-outline btn-sm" onclick="openSplitConfigModal('${escapeStr(s)}','','subject','')" title="Настроить по умолчанию"><i class="fa-solid fa-users-gear"></i></button>`:'';
     return `<div class="subject-item"><span>${escapeHtml(s)}${extra}</span><div class="subject-item-actions">${editBtn}<button class="btn btn-danger btn-sm" onclick="deleteSubject('${escapeStr(s)}')"><i class="fa-solid fa-trash"></i></button></div></div>`;
   }).join('');
 }
@@ -1383,14 +1436,12 @@ function renderFinalGrades(){
   const s=document.getElementById('finalSubjectSelect').value;
   const query=document.getElementById('searchInput').value.trim().toLowerCase();
   const table=document.getElementById('finalGradesTable');
-  const range=QUARTER_RANGES[q];
-  const dates=getDatesForSubject(s).filter(d=>d>=range.start&&d<=range.end);
+  const range=getQuarterRange(q,currentDate);
 
   if(currentRole==='student'){
     const st=state.students.find(x=>x.id===currentStudentId);
     if(!st){table.innerHTML='<tbody><tr><td class="empty-state">Ученик не найден</td></tr></tbody>';return}
-    const grades=[];
-    dates.forEach(d=>{const c=state.journal[getCellKey(s,d)]?.cells?.[st.id];if(c?.grade)grades.push({date:d,grade:c.grade})});
+    const grades=getGradesForStudentSubject(st.id,s,range.start,range.end);
     const avg=grades.length>0?(grades.reduce((a,b)=>a+(+b.grade),0)/grades.length).toFixed(2):'—';
     const fv=state.finalGrades?.[q]?.[s]?.[st.id]||'—';
     let partName=s;
@@ -1409,8 +1460,7 @@ function renderFinalGrades(){
   let html=`<thead><tr><th style="text-align:left">Ученик</th><th>Оценки за ${q.toLowerCase()}</th><th>Ср. балл</th><th>Итоговая</th></tr></thead><tbody>`;
   if(!students.length)html+='<tr><td colspan="4" class="empty-state">Не найдено</td></tr>';
   else students.forEach(st=>{
-    const grades=[];
-    dates.forEach(d=>{const c=state.journal[getCellKey(s,d)]?.cells?.[st.id];if(c?.grade)grades.push({date:d,grade:c.grade})});
+    const grades=getGradesForStudentSubject(st.id,s,range.start,range.end);
     const avg=grades.length>0?(grades.reduce((a,b)=>a+(+b.grade),0)/grades.length).toFixed(2):'—';
     const fv=state.finalGrades?.[q]?.[s]?.[st.id]||'';
     const g=getGroupForStudent(st.id);
@@ -1445,19 +1495,18 @@ function renderDiary(){
     else{
       html+='<div class="diary-lessons">';
       columns.forEach((col,idx)=>{
-        const e=getEntry(col.subject,date);
+        const e=getEntry(col.subject,date,col.id);
         const cell=e.cells?.[st.id]||{grade:'',att:'',comment:''};
         const meta=getSubjectMeta(col.subject);
-        const actual=meta.split?getPartForStudentOnDate(col.subject,date,st.id):col.subject;
-        let room=col.room;
-        if(meta.split){const r=getRoomForStudentOnDate(col.subject,date,st.id);room=r?'каб. '+r:''}
-        const hw=meta.split?getHomeworkForGroup(col.subject,date,getGroupForStudent(st.id)):(e.homework||'');
+        const actual=meta.split?getPartForLessonStudent(col,st.id):col.subject;
+        const room=meta.split?getRoomForLessonStudent(col,st.id):(col.room||'');
+        const hw=meta.split?getHomeworkForGroup(col.subject,date,getGroupForStudent(st.id),col.id):(e.homework||'');
         const hasHw=hw&&hw.trim();
         html+=`<div class="diary-lesson">
           <div class="diary-lesson-head">
             <span class="diary-lesson-num">${idx+1}</span>
             <span class="diary-lesson-subject">${escapeHtml(actual)}</span>
-            ${room?`<span class="diary-lesson-room">${escapeHtml(room)}</span>`:''}
+            ${room?`<span class="diary-lesson-room">${escapeHtml(room.startsWith('каб.')?room:'каб. '+room)}</span>`:''}
             <div class="diary-lesson-marks">${cell.grade?`<span class="badge badge-grade g-${cell.grade}">${cell.grade}</span>`:''}${cell.att?`<span class="badge badge-att att-${cell.att}">${cell.att}</span>`:''}</div>
           </div>
           <div class="diary-lesson-hw ${hasHw?'':'hw-empty'}"><span class="diary-hw-label">Д/з:</span>${hasHw?escapeHtml(hw):'не задано'}</div>
@@ -1555,7 +1604,13 @@ document.addEventListener('keydown',e=>{if(e.target.id==='chatInput'&&e.key==='E
 document.getElementById('exportCsvBtn').addEventListener('click',()=>{
   if(currentRole!=='teacher')return;
   const rows=[['Предмет','Дата','Ученик','Группа','Оценка','Посещаемость','Комментарий']];
-  Object.entries(state.journal||{}).forEach(([k,e])=>{const[s,d]=k.split('||');Object.entries(e.cells||{}).forEach(([sid,cl])=>{const st=state.students.find(x=>x.id===sid);if(!st)return;if(cl.grade||cl.att||cl.comment)rows.push([s,formatDateFullRu(d),st.name,getGroupForStudent(st.id)+' гр.',cl.grade||'',cl.att||'',cl.comment||''])})});
+  Object.entries(state.journal||{}).forEach(([k,e])=>{
+    const parts=k.split('||');const s=parts[0],d=parts[1];
+    Object.entries(e.cells||{}).forEach(([sid,cl])=>{
+      const st=state.students.find(x=>x.id===sid);if(!st)return;
+      if(cl.grade||cl.att||cl.comment)rows.push([s,formatDateFullRu(d),st.name,getGroupForStudent(st.id)+' гр.',cl.grade||'',cl.att||'',cl.comment||'']);
+    });
+  });
   const csv=rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
   const blob=new Blob(['\uFEFF'+csv],{type:'text/csv;charset=utf-8;'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='journal.csv';a.click();showToast('CSV экспортирован');
